@@ -18,4 +18,10 @@ public class Bike {
     public String getBikeId() {
         return bikeId;
     }
+
+    public boolean getIsParked(){
+        return  isParked;
+    }
+
+    
 }

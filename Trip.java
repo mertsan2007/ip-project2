@@ -3,7 +3,10 @@ public class Trip {
 
     private int duration;
     private int cost;
-    
+
+    public double getMinCost(){
+        return MIN_COST;
+    }
 
     public int getDuration(){
         return duration;
