@@ -1,4 +1,7 @@
 public class Bike {
+    /**
+     * Constants
+     */
     public final static int BATTERY_MAX = 100;
     public final static int MIN_BATTERY_TO_RIDE = 20;
 

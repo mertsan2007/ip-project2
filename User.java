@@ -1,4 +1,7 @@
 public class User {
+    /**
+     * Constants
+     */
     public static final int MIN_BALANCE_TO_RIDE = 100;
 
     private String name;

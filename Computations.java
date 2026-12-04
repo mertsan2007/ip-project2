@@ -1,4 +1,7 @@
 public class Computations {
+    /**
+     * Constants
+     */
     private static final double CENTS_IN_ONE_EUR = 100.0;
     private static final int MINUTES_PER_BLOCK = 45;
     private static final int BLOCK_COST_CENTS = 100;

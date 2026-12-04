@@ -17,6 +17,9 @@ public class Main {
     private final static String EXIT_MSG = "Application exited.\n";
     private final static String INVALID_CMD_MSG = "Invalid command.\n";
 
+    /**
+     * Process exit command
+     */
     private static void procExitCmd() {
         System.out.printf(EXIT_MSG);
     }
@@ -51,6 +54,10 @@ public class Main {
         AccountManager.createUser(newUserName, newUserBalance);
     }
 
+    /**
+     * Process pickup command
+     * @param in
+     */
     private static void procPickCmd(Scanner in) {
         String user = in.next();
         String stationName = in.next();
