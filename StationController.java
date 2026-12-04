@@ -6,9 +6,14 @@ public class StationController {
     public final static String BIKE_EXIST_ERROR_MSG = "Bike %s already exists.\n";
     private final static String STATION_CREATION_ERROR_MSG = "Station %s cannot be created with %d docking stations.\n";
     private final static String STATION_INVALID_ERROR_MSG = "Station %s not found.\n";
+    private final static String STATION_UNAVAILABLE_BIKE_ERROR_MSG = "No bike available.\n";
     public final static String STATION_FULL_ERROR_MSG = "Station %s does not have available docks.\n";
+    public final static String STATION_EMPTY_ERROR_MSG = "Station %s has no bikes.\n";
     public final static String STATION_CREATED_MSG = "Station %s is available with %d docking stations.\n";
     public final static String BIKE_ADDED_MSG = "Station %s now has bike %s in one of its docking stations.\n";
+    public final static String BIKE_PICKED_MSG = "Bike %s unlocked.\n";
+    public final static String STATION_STATUS_MSG = "%s: %d/%d docks occupied.\n";
+    public final static String BIKE_STATUS_MSG = "%s, %d%%.\n";
     private final static int MIN_CAPACITY = 1;
 
     public static Station[] stationsList;
@@ -31,7 +36,7 @@ public class StationController {
      * Grows the stations array when it reaches its capacity
      */
     private static void growStations() {
-        Station[] newStationsList = new Station[Computations.DEFAULT_ARRAY_SIZE * Computations.ARRAY_GROWTH_FACTOR];
+        Station[] newStationsList = new Station[stationsList.length * Computations.ARRAY_GROWTH_FACTOR];
         for (int i = 0; i < stationsList.length; i++) {
             newStationsList[i] = stationsList[i];
         }
@@ -42,7 +47,7 @@ public class StationController {
      * Grows the bikes array when it reaches its capacity
      */
     public static void growBikes() {
-        String[] newBikeIdsList = new String[Computations.DEFAULT_ARRAY_SIZE * Computations.ARRAY_GROWTH_FACTOR];
+        String[] newBikeIdsList = new String[bikeIdsRegisteredGlobal.length * Computations.ARRAY_GROWTH_FACTOR];
         for (int i = 0; i < bikeIdsRegisteredGlobal.length; i++) {
             newBikeIdsList[i] = bikeIdsRegisteredGlobal[i];
         }
@@ -51,65 +56,115 @@ public class StationController {
 
     /**
      * Creates a new station
+     * pre: newStationName != null
      * @param newStationName
      * @param newStationCapacity
      */
     public static void createStation(String newStationName, int newStationCapacity) {
-        if (isStationExists(newStationName)) {
+        if (findStationIndex(newStationName) != Computations.ARRAY_FIND_NOT_FOUND)
             System.out.printf(STATION_EXIST_ERROR_MSG, newStationName);
-        } else if (stationHasNotEnoughCapacity(newStationCapacity)) {
-            System.out.printf(STATION_CREATION_ERROR_MSG, newStationName, newStationCapacity);
-        }
+        else if (newStationCapacity < MIN_CAPACITY)
+           System.out.printf(STATION_CREATION_ERROR_MSG, newStationName, newStationCapacity);
         else {
-            System.out.printf(STATION_CREATED_MSG, newStationName, newStationCapacity);
-            if (stationCount == stationsList.length) {
+            if (stationCount == stationsList.length)
                 growStations();
-            }
             stationsList[stationCount++] = new Station(newStationName, newStationCapacity);
+            System.out.printf(STATION_CREATED_MSG, newStationName, newStationCapacity);
         }
     }
 
     /**
-     * Checks if the station already exists
-     * pre: name != null && stationCount >= 0
-     * @param name
+     * Adds a bike to a station
+     * pre: newBikeId != null && stationName != null
+     * @param newBikeId
+     * @param stationName
      */
-    public static boolean isStationExists(String name) {
-        for (int i = 0; i < stationCount; i++) {
-            if (stationsList[i].getName().equals(name)) {
-                return true;
+    public static void addBikeToStation(String newBikeId, String stationName) {
+        int stationIndex = findStationIndex(stationName);
+        if (isBikeExists(newBikeId))
+            System.out.printf(BIKE_EXIST_ERROR_MSG, newBikeId);
+        else if (stationIndex == Computations.ARRAY_FIND_NOT_FOUND)
+            System.out.printf(STATION_INVALID_ERROR_MSG, stationName);
+	    else {
+            Station station = stationsList[stationIndex];
+            if (station.isFull()) {
+                System.out.printf(STATION_FULL_ERROR_MSG, stationName);
+                return;
+            }
+            station.addBike(new Bike(newBikeId));
+            registerBike(newBikeId);
+            System.out.printf(BIKE_ADDED_MSG, stationName, newBikeId);
+        }
+    }
+
+    /**
+     * Lets a user pick up a bike from a station.
+     * pre: userName != null && stationName != null && timestamp >= 0
+     * @param userName
+     * @param stationName
+     * @param timestamp
+     */
+    public static void pickupBikeFromStation(String userName, String stationName, int timestamp) {
+        User user = AccountManager.findUser(userName);
+        int stationIndex = findStationIndex(stationName);
+        if (user == null)
+            System.out.printf(AccountManager.USER_NOT_FOUND_ERROR_MSG, userName);
+        else if (stationIndex == Computations.ARRAY_FIND_NOT_FOUND)
+            System.out.printf(STATION_INVALID_ERROR_MSG, stationName);
+        else if (user.isRiding())
+            System.out.printf(AccountManager.USER_ALREADY_RIDING_ERROR_MSG, userName);
+        else if (user.getBalance() < User.MIN_BALANCE_TO_RIDE)
+            System.out.printf(AccountManager.USER_INSUFFICIENT_BALANCE_MSG);
+        else {
+            Station station = stationsList[stationIndex];
+            Bike bike = station.findBikeToPickup(timestamp);
+            if (bike == null) {
+                System.out.printf(STATION_UNAVAILABLE_BIKE_ERROR_MSG);
+                return;
+            }
+    
+            station.removeBike(bike.getBikeId());
+            bike.startRide(timestamp);
+            user.startTrip(new Trip(bike, timestamp));
+            System.out.printf(BIKE_PICKED_MSG, bike.getBikeId());
+        }
+    }
+
+    /**
+     * Prints the state of a station at a given time
+     * pre: stationName != null && timestamp >= 0
+     * @param stationName
+     * @param timestamp
+     */
+    public static void showStation(String stationName, int timestamp) {
+        int stationIndex = findStationIndex(stationName);
+        if (stationIndex == Computations.ARRAY_FIND_NOT_FOUND) {
+            System.out.printf(STATION_INVALID_ERROR_MSG, stationName);
+            return;
+        }
+        
+        Station station = stationsList[stationIndex];
+
+        if (station.isEmpty())
+            System.out.printf(STATION_EMPTY_ERROR_MSG, stationName);
+        else {
+            Bike[] sortedBikes = station.getBikesSortedAt(timestamp);
+            System.out.printf(STATION_STATUS_MSG, station.getName(), station.getBikeCount(), station.getCapacity());
+            
+            for (int i = 0; i < sortedBikes.length; i++) {
+                Bike bike = sortedBikes[i];
+                System.out.printf(BIKE_STATUS_MSG, bike.getBikeId(), bike.getBatteryAt(timestamp));
             }
         }
-        return false;
+
     }
 
     /**
-     * Checks if the station doesnt have enough capacity
-     * pre: capacity >= 1
-     * @param capacity
-     */
-    public static boolean stationHasNotEnoughCapacity(int capacity) {
-        return capacity < MIN_CAPACITY;
-    }
-
-    /**
-     * Checks if the station is full
+     * Finds the index of station in the stations list
+     * pre: name != null
      * @param name
      */
-    public static boolean isStationFull(String name) {
-        int stationIndex = findStationIndex(name);
-        if (stationIndex != Computations.ARRAY_FIND_NOT_FOUND) {
-            return stationsList[stationIndex].getBikeCount() == stationsList[stationIndex].getCapacity();
-        }
-        return false;
-    }
-
-    /**
-     * Finds the index of the station in the stations list
-     * pre: name != null && stationCount >= 0
-     * @param name
-     */
-    public static int findStationIndex(String name) {
+    private static int findStationIndex(String name) {
         for (int i = 0; i < stationCount; i++) {
             if (stationsList[i].getName().equals(name)) {
                 return i;
@@ -120,9 +175,10 @@ public class StationController {
 
     /**
      * Checks if the bike already exists
+     * pre: bikeId != null
      * @param bikeId
      */
-    public static boolean isBikeExists(String bikeId) {
+    private static boolean isBikeExists(String bikeId) {
         for (int i = 0; i < bikeCountGlobal; i++) {
             if (bikeIdsRegisteredGlobal[i].equals(bikeId)) {
                 return true;
@@ -132,20 +188,14 @@ public class StationController {
     }
 
     /**
-     * Adds a bike to a station
+     * Records a new bike
+     * pre: newBikeId != null
      * @param newBikeId
-     * @param stationName
      */
-    public static void addBikeToStation(String newBikeId, String stationName) {
-        if (isBikeExists(newBikeId)) {
-            System.out.printf(BIKE_EXIST_ERROR_MSG, newBikeId);
-        } else {
-            int stationIndex = findStationIndex(stationName);
-            if (stationIndex != Computations.ARRAY_FIND_NOT_FOUND) {
-                stationsList[stationIndex].addBike(newBikeId);
-            } else {
-                System.out.printf(STATION_INVALID_ERROR_MSG, stationName);
-            }
+    private static void registerBike(String newBikeId) {
+        if (bikeCountGlobal == bikeIdsRegisteredGlobal.length) {
+            growBikes();
         }
+        bikeIdsRegisteredGlobal[bikeCountGlobal++] = newBikeId;
     }
 }

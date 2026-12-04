@@ -51,16 +51,25 @@ public class Main {
         AccountManager.createUser(newUserName, newUserBalance);
     }
 
-    private static void procPickCmd() {
-
+    private static void procPickCmd(Scanner in) {
+        String user = in.next();
+        String stationName = in.next();
+        int timestamp = in.nextInt();
+        StationController.pickupBikeFromStation(user, stationName, timestamp);
     }
 
     private static void procRetCmd() {
 
     }
 
-    private static void procStatCmd() {
-
+    /**
+     * Processes station command
+     * @param in
+     */
+    private static void procStatCmd(Scanner in) {
+        String stationName = in.next();
+        int timestamp = in.nextInt();
+        StationController.showStation(stationName, timestamp);
     }
 
 
@@ -93,9 +102,9 @@ public class Main {
                 case INSTALL_CMD -> procInstCmd(in);
                 case ADD_CMD -> procAddCmd(in);
                 case REGISTER_CMD -> procRegCmd(in);
-                case PICKUP_CMD -> procPickCmd();
+                case PICKUP_CMD -> procPickCmd(in);
                 case RETURN_CMD -> procRetCmd();
-                case STATION_CMD -> procStatCmd();
+                case STATION_CMD -> procStatCmd(in);
                 case PAY_CMD -> procPayCmd();
                 case TOP_CMD -> procTopCmd();
                 default -> invalidCmd();

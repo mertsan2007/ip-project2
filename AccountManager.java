@@ -5,8 +5,12 @@ public class AccountManager {
     private final static String USER_EXIST_ERROR_MSG = "User %s already registered.\n";
     public final static String USER_CREATED_MSG = "User %s successfully registered with balance %.2f euros.\n";
 
-    public static User[] usersList;
-    public static int userCount;
+    public final static String USER_NOT_FOUND_ERROR_MSG = "User %s not registered.\n";
+    public final static String USER_ALREADY_RIDING_ERROR_MSG = "User %s already riding.\n";
+    public final static String USER_INSUFFICIENT_BALANCE_MSG = "Insufficient balance.\n";
+
+    private static User[] usersList;
+    private static int userCount;
 
     /**
      * Initialize the users list and count
@@ -17,47 +21,47 @@ public class AccountManager {
     }
 
     /**
-     * Checks if the user already exists by name
-     * @param name
-     */
-    public static boolean isUserExists(String name) {
-        for (int i = 0; i < userCount; i++) {
-            if (usersList[i].getName().equals(name)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Grows the users array when it reaches its capacity
-     */
-    private static void grow() {
-        User[] newUserList = new User[Computations.DEFAULT_ARRAY_SIZE * 2];
-        for (int i = 0; i < usersList.length; i++) {
-            newUserList[i] = usersList[i];
-        }
-        usersList = newUserList;
-    }
-
-    /**
-     * Creates a new user
+     * Registers a new user.
+     * pre: newUserName != null
      * @param newUserName
      * @param newUserBalance
      */
     public static void createUser(String newUserName, int newUserBalance) {
-        if (isUserExists(newUserName)) {
+        if (findUser(newUserName) != null) {
             System.out.printf(USER_EXIST_ERROR_MSG, newUserName);
-        } else {
-            if (newUserBalance < 0) {
-                newUserBalance = 0;
-            }
-            double balanceInEur = Computations.convertCentsToEur(newUserBalance);
-            System.out.printf(USER_CREATED_MSG, newUserName, balanceInEur);
-            if (userCount == usersList.length) {
-                grow();
-            }
-            usersList[userCount++] = new User(newUserName, newUserBalance);
+            return;
         }
+
+        int actualBalance = Math.max(0, newUserBalance);
+        if (userCount == usersList.length) {
+            growUsers();
+        }
+        usersList[userCount++] = new User(newUserName, actualBalance);
+        System.out.printf(USER_CREATED_MSG, newUserName, Computations.convertCentsToEur(actualBalance));
+    }
+
+    /**
+     * Finds a registered user by name.
+     * pre: name != null
+     * @param name
+     */
+    public static User findUser(String name) {
+        for (int i = 0; i < userCount; i++) {
+            if (usersList[i].getName().equals(name)) {
+                return usersList[i];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Doubles the capacity of the userlist
+     */
+    private static void growUsers() {
+        User[] grown = new User[usersList.length * Computations.ARRAY_GROWTH_FACTOR];
+        for (int i = 0; i < usersList.length; i++) {
+            grown[i] = usersList[i];
+        }
+        usersList = grown;
     }
 }
