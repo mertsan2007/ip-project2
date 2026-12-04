@@ -58,8 +58,15 @@ public class Main {
         StationController.pickupBikeFromStation(user, stationName, timestamp);
     }
 
-    private static void procRetCmd() {
-
+    /**
+     * Process return command
+     * @param in
+     */
+    private static void procRetCmd(Scanner in) {
+        String user = in.next();
+        String stationName = in.next();
+        int timestamp = in.nextInt();
+        StationController.returnBikeToStation(user, stationName, timestamp);
     }
 
     /**
@@ -108,7 +115,7 @@ public class Main {
                 case ADD_CMD -> procAddCmd(in);
                 case REGISTER_CMD -> procRegCmd(in);
                 case PICKUP_CMD -> procPickCmd(in);
-                case RETURN_CMD -> procRetCmd();
+                case RETURN_CMD -> procRetCmd(in);
                 case STATION_CMD -> procStatCmd(in);
                 case PAY_CMD -> procPayCmd(in);
                 case TOP_CMD -> procTopCmd();

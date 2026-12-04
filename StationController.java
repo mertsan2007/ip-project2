@@ -12,6 +12,9 @@ public class StationController {
     public final static String STATION_CREATED_MSG = "Station %s is available with %d docking stations.\n";
     public final static String BIKE_ADDED_MSG = "Station %s now has bike %s in one of its docking stations.\n";
     public final static String BIKE_PICKED_MSG = "Bike %s unlocked.\n";
+    private final static String STATION_RETURN_FULL_ERROR_MSG = "Station %s is full.\n";
+    private final static String USER_NOT_RIDING_ERROR_MSG = "User %s is not riding.\n";
+    public final static String BIKE_RETURNED_MSG = "Bike returned. Cost: %.2f euros.\n";
     public final static String STATION_STATUS_MSG = "%s: %d/%d docks occupied.\n";
     public final static String BIKE_STATUS_MSG = "%s, %d%%.\n";
     private final static int MIN_CAPACITY = 1;
@@ -127,6 +130,42 @@ public class StationController {
             bike.startRide(timestamp);
             user.startTrip(new Trip(bike, timestamp));
             System.out.printf(BIKE_PICKED_MSG, bike.getBikeId());
+        }
+    }
+
+    /**
+     * Returns bike to a station.
+     * pre: userName != null && stationName != null && timestamp >= 0
+     * @param userName
+     * @param stationName
+     * @param timestamp
+     */
+    public static void returnBikeToStation(String userName, String stationName, int timestamp) {
+        User user = AccountManager.findUser(userName);
+        int stationIndex = findStationIndex(stationName);
+        if (user == null)
+            System.out.printf(AccountManager.USER_NOT_FOUND_ERROR_MSG, userName);
+        else if (stationIndex == Computations.ARRAY_FIND_NOT_FOUND)
+            System.out.printf(STATION_INVALID_ERROR_MSG, stationName);
+        else if (!user.isRiding())
+            System.out.printf(USER_NOT_RIDING_ERROR_MSG, userName);
+        else {
+            Station station = stationsList[stationIndex];
+            if (station.isFull()) {
+                System.out.printf(STATION_RETURN_FULL_ERROR_MSG, stationName);
+                return;
+            }
+
+            Trip trip = user.getCurrentTrip();
+            int duration = timestamp - trip.getStartTime();
+            int cost = Computations.tripCostCents(duration);
+            Bike bike = trip.getBike();
+
+            user.charge(cost);
+            user.finishTrip(timestamp, cost);
+            bike.finishRide(timestamp);
+            station.addBike(bike);
+            System.out.printf(BIKE_RETURNED_MSG, Computations.convertCentsToEur(cost));
         }
     }
 
