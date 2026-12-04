@@ -1,6 +1,6 @@
 public class Bike {
     public final static int BATTERY_MAX = 100;
-    public final static int MIN_BATTERY_TO_RIDE = 100;
+    public final static int MIN_BATTERY_TO_RIDE = 20;
 
     private static final int MINUTES_PER_BATTERY_PTS = 5;
 
