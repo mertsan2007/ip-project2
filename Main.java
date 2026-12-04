@@ -96,9 +96,11 @@ public class Main {
         AccountManager.pay(user, amount);
     }
 
-
+    /**
+     * Process top command
+     */
     private static void procTopCmd() {
-
+        Leaderboard.showTopUsers(AccountManager.getUsers());
     }
 
     /**
