@@ -9,6 +9,9 @@ public class AccountManager {
     public final static String USER_ALREADY_RIDING_ERROR_MSG = "User %s already riding.\n";
     public final static String USER_INSUFFICIENT_BALANCE_MSG = "Insufficient balance.\n";
 
+    private final static String INVALID_AMOUNT_ERROR_MSG = "Invalid amount %.2f euros.\n";
+    private final static String USER_BALANCE_MSG = "%s has a balance of %.2f euros.\n";
+
     private static User[] usersList;
     private static int userCount;
 
@@ -38,6 +41,36 @@ public class AccountManager {
         }
         usersList[userCount++] = new User(newUserName, actualBalance);
         System.out.printf(USER_CREATED_MSG, newUserName, Computations.convertCentsToEur(actualBalance));
+    }
+
+    /**
+     * Adds balance to a user.
+     * pre: userName != null
+     * @param userName
+     * @param amount
+     */
+    public static void pay(String userName, int amount) {
+        User user = findUser(userName);
+        if (user == null)
+            System.out.printf(USER_NOT_FOUND_ERROR_MSG, userName);
+        else if (amount <= 0)
+            System.out.printf(INVALID_AMOUNT_ERROR_MSG, Computations.convertCentsToEur(amount));
+        else {
+            user.addBalance(amount);
+            System.out.printf(USER_BALANCE_MSG, userName, user.getBalanceEur());
+        }
+    }
+
+    /**
+     * Return the list of registered users
+     * pre: usersList != null
+     */
+    public static User[] getUsers() {
+        User[] result = new User[userCount];
+        for (int i = 0; i < userCount; i++) {
+            result[i] = usersList[i];
+        }
+        return result;
     }
 
     /**

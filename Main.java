@@ -72,9 +72,14 @@ public class Main {
         StationController.showStation(stationName, timestamp);
     }
 
-
-    private static void procPayCmd() {
-
+    /**
+     * Process pay command
+     * @param in
+     */
+    private static void procPayCmd(Scanner in) {
+        String user = in.next();
+        int amount = in.nextInt();
+        AccountManager.pay(user, amount);
     }
 
 
@@ -105,7 +110,7 @@ public class Main {
                 case PICKUP_CMD -> procPickCmd(in);
                 case RETURN_CMD -> procRetCmd();
                 case STATION_CMD -> procStatCmd(in);
-                case PAY_CMD -> procPayCmd();
+                case PAY_CMD -> procPayCmd(in);
                 case TOP_CMD -> procTopCmd();
                 default -> invalidCmd();
             }
